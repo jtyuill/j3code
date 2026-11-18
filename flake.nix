@@ -66,16 +66,30 @@
         }:
         let
           craneLib = crane.mkLib pkgs;
+          src = pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [
+              ./Cargo.toml
+              ./Cargo.lock
+              ./crates
+            ];
+          };
           common = {
-            inherit pname;
+            inherit pname src;
             version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
-            src = pkgs.lib.fileset.toSource {
-              root = ./.;
-              fileset = pkgs.lib.fileset.unions [
-                ./Cargo.toml
-                ./Cargo.lock
-                ./crates
-              ];
+            # Rune vendors patched crates.io crates (vendor/winit, …) together with their
+            # published Cargo.toml.orig. Crane lists each git crate's files with
+            # `cargo package -l`, which refuses a source holding that reserved name, so
+            # drop it from git checkouts before crane vendors them.
+            cargoVendorDir = craneLib.vendorCargoDeps {
+              inherit src;
+              overrideVendorGitCheckout =
+                _: drv:
+                drv.overrideAttrs (old: {
+                  preInstall = (old.preInstall or "") + ''
+                    find . -name Cargo.toml.orig -delete
+                  '';
+                });
             };
             cargoExtraArgs = "--locked -p ${pname}";
             # Tests run in the dev shell; the live omp test needs credentials anyway.
