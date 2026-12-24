@@ -28,14 +28,14 @@
       linuxGuiLibs =
         pkgs: with pkgs; [
           fontconfig.lib
+          libx11
+          libxcursor
+          libxi
           libxkbcommon
+          libxrandr
+          libxcb
           vulkan-loader
           wayland
-          xorg.libX11
-          xorg.libXcursor
-          xorg.libXi
-          xorg.libXrandr
-          xorg.libxcb
         ];
 
       # Dictation (j3-desktop): cpal records through ALSA (PipeWire's ALSA plugin on
